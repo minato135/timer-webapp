@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タイマーアプリ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+
+        .timer-container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 0;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #2196F3;
+            border-bottom-color: #2196F3;
+        }
+
+        .tab:hover {
+            color: #2196F3;
+            background-color: #f5f5f5;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .timer-display {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .button {
+            font-size: 18px;
+            padding: 12px 24px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .start-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .start-btn:hover {
+            background-color: #45a049;
+        }
+
+        .stop-btn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .stop-btn:hover {
+            background-color: #da190b;
+        }
+
+        .stop-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .reset-btn {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #f57c00;
+        }
+
+        .cancel-btn {
+            background-color: #9e9e9e;
+            color: white;
+        }
+
+        .cancel-btn:hover {
+            background-color: #757575;
+        }
+
+        .time-inputs {
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .time-input {
+            width: 60px;
+            font-size: 18px;
+            padding: 8px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .time-input:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+
+        .time-label {
+            font-size: 14px;
+            color: #666;
+            margin: 0 5px;
+        }
+
+        /* アラーム関連のスタイル */
+        .alarm-form {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .day-selector {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .day-btn {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .day-btn.selected {
+            background: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+
+        .alarm-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .alarm-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f5f5f5;
+            border-radius: 10px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .alarm-item.disabled {
+            opacity: 0.6;
+            border-left-color: #ccc;
+        }
+
+        .alarm-time {
+            font-size: 24px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .alarm-days {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .alarm-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .alarm-toggle.active {
+            background: #4CAF50;
+        }
+
+        .alarm-toggle::after {
+            content: '';
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+
+        .alarm-toggle.active::after {
+            transform: translateX(30px);
+        }
+
+        .delete-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            background: #da190b;
+        }
+
+        .add-alarm-btn {
+            background-color: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .add-alarm-btn:hover {
+            background-color: #1976D2;
+        }
+
+        .alarm-label {
+            width: 200px;
+            font-size: 16px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+
+        .alarm-label:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+
+        .snooze-setting {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .snooze-toggle {
+            position: relative;
+            width: 50px;
+            height: 25px;
+            background: #ccc;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .snooze-toggle.active {
+            background: #4CAF50;
+        }
+
+        .snooze-toggle::after {
+            content: '';
+            position: absolute;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+
+        .snooze-toggle.active::after {
+            transform: translateX(25px);
+        }
+
+        .snooze-duration {
+            width: 60px;
+            font-size: 14px;
+            padding: 6px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .alarm-label-display {
+            font-size: 14px;
+            color: #333;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+
+        .snooze-btn {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .snooze-btn:hover {
+            background: #f57c00;
+        }
+
+        .alarm-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border: 3px solid #f44336;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            text-align: center;
+            min-width: 300px;
+            animation: alarmPulse 1s infinite;
+        }
+
+        @keyframes alarmPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        .alarm-notification h2 {
+            color: #f44336;
+            margin: 0 0 15px 0;
+            font-size: 24px;
+        }
+
+        .alarm-notification p {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .alarm-notification .alarm-time-big {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+        }
+
+        .notification-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .notification-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .stop-alarm-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .stop-alarm-btn:hover {
+            background: #da190b;
+        }
+
+        .snooze-alarm-btn {
+            background: #ff9800;
+            color: white;
+        }
+
+        .snooze-alarm-btn:hover {
+            background: #f57c00;
+        }
+
+        .alarm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .current-time-display {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #2196F3;
+        }
+
+        .current-time-display h3 {
+            margin: 0 0 10px 0;
+            color: #1976D2;
+            font-size: 16px;
+        }
+
+        .current-time {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+            margin: 5px 0;
+        }
+
+        .current-date {
+            font-size: 16px;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        /* 世界時計関連のスタイル */
+        .world-clock-form {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .city-selector {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+            justify-content: center;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .selection-method {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .method-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .city-dropdown {
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .city-dropdown:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+
+        .add-city-btn {
+            background-color: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .add-city-btn:hover {
+            background-color: #1976D2;
+        }
+
+        .world-clock-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .city-clock-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            margin: 10px 0;
+            background: #fff;
+            border-radius: 12px;
+            border-left: 4px solid #2196F3;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .city-info {
+            flex: 1;
+        }
+
+        .city-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .city-time {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2196F3;
+            font-family: 'Courier New', monospace;
+            margin: 8px 0;
+        }
+
+        .time-difference {
+            font-size: 14px;
+            color: #666;
+            background: #e3f2fd;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .remove-city-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .remove-city-btn:hover {
+            background: #da190b;
+        }
+
+        .city-search {
+            width: 250px;
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-right: 10px;
+        }
+
+        .city-search:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+
+        .search-results {
+            position: absolute;
+            background: white;
+            border: 2px solid #ddd;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 250px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-result-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-container {
+            position: relative;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <h1>タイマーアプリ</h1>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('worldclock')">世界時計</div>
+            <div class="tab" onclick="switchTab('alarm')">アラーム</div>
+            <div class="tab" onclick="switchTab('stopwatch')">ストップウォッチ</div>
+            <div class="tab" onclick="switchTab('timer')">タイマー</div>
+        </div>
+
+        <!-- 世界時計タブ -->
+        <div id="worldclock-tab" class="tab-content active">
+            <div class="world-clock-form">
+                <h3>都市を追加</h3>
+                <div class="city-selector">
+                    <div class="selection-method">
+                        <div class="method-label">人気都市から選択</div>
+                        <select id="city-dropdown" class="city-dropdown">
+                            <option value="">人気都市を選択</option>
+                            <option value="America/New_York">ニューヨーク (アメリカ)</option>
+                            <option value="America/Los_Angeles">ロサンゼルス (アメリカ)</option>
+                            <option value="America/Chicago">シカゴ (アメリカ)</option>
+                            <option value="Europe/London">ロンドン (イギリス)</option>
+                            <option value="Europe/Paris">パリ (フランス)</option>
+                            <option value="Europe/Berlin">ベルリン (ドイツ)</option>
+                            <option value="Europe/Rome">ローマ (イタリア)</option>
+                            <option value="Asia/Shanghai">上海 (中国)</option>
+                            <option value="Asia/Seoul">ソウル (韓国)</option>
+                            <option value="Asia/Hong_Kong">香港</option>
+                            <option value="Asia/Singapore">シンガポール</option>
+                            <option value="Asia/Bangkok">バンコク (タイ)</option>
+                            <option value="Asia/Dubai">ドバイ (UAE)</option>
+                            <option value="Australia/Sydney">シドニー (オーストラリア)</option>
+                            <option value="Pacific/Honolulu">ホノルル (ハワイ)</option>
+                        </select>
+                    </div>
+
+                    <div class="selection-method">
+                        <div class="method-label">都市名で検索</div>
+                        <div class="search-container">
+                            <input type="text" id="city-search" class="city-search" placeholder="都市名で検索 (例: ムンバイ)">
+                            <div id="search-results" class="search-results"></div>
+                        </div>
+                    </div>
+
+                    <div class="selection-method">
+                        <div class="method-label"> </div>
+                        <button id="add-city-btn" class="add-city-btn">都市を追加</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="world-clock-list" id="world-clock-list">
+                <!-- 世界時計一覧がここに表示される -->
+            </div>
+        </div>
+
+        <!-- アラームタブ -->
+        <div id="alarm-tab" class="tab-content">
+            <div class="current-time-display">
+                <h3>現在の時刻（日本時間）</h3>
+                <div id="current-time" class="current-time">--:--:--</div>
+                <div id="current-date" class="current-date">----年--月--日 (曜日)</div>
+            </div>
+            <div class="alarm-form">
+                <h3>新しいアラーム</h3>
+                <div class="time-inputs">
+                    <input type="text" id="alarm-hour-input" class="time-input" placeholder="時" maxlength="2" value="7">
+                    <span class="time-label">:</span>
+                    <input type="text" id="alarm-minute-input" class="time-input" placeholder="分" maxlength="2" value="0">
+                </div>
+
+                <input type="text" id="alarm-label-input" class="alarm-label" placeholder="ラベル（例：起床、薬を飲む）" maxlength="20">
+
+                <div class="day-selector">
+                    <div class="day-btn" data-day="0">日</div>
+                    <div class="day-btn" data-day="1">月</div>
+                    <div class="day-btn" data-day="2">火</div>
+                    <div class="day-btn" data-day="3">水</div>
+                    <div class="day-btn" data-day="4">木</div>
+                    <div class="day-btn" data-day="5">金</div>
+                    <div class="day-btn" data-day="6">土</div>
+                </div>
+                <div style="font-size: 12px; color: #666; margin-top: 5px;">曜日を選択しない場合は一度だけ作動します</div>
+
+                <div class="snooze-setting">
+                    <span>スヌーズ:</span>
+                    <div id="snooze-toggle" class="snooze-toggle"></div>
+                    <input type="text" id="snooze-duration-input" class="snooze-duration" placeholder="5" maxlength="2" value="5" disabled>
+                    <span>分</span>
+                </div>
+
+                <button id="add-alarm-btn" class="add-alarm-btn">アラーム追加</button>
+            </div>
+
+            <div class="alarm-list" id="alarm-list">
+                <!-- アラーム一覧がここに表示される -->
+            </div>
+        </div>
+
+        <!-- ストップウォッチタブ -->
+        <div id="stopwatch-tab" class="tab-content">
+            <div id="stopwatch-display" class="timer-display">00:00:00.000</div>
+            <div>
+                <button id="stopwatch-start-btn" class="button start-btn">スタート</button>
+                <button id="stopwatch-stop-btn" class="button stop-btn" disabled>ストップ</button>
+                <button id="stopwatch-reset-btn" class="button reset-btn">リセット</button>
+            </div>
+        </div>
+
+        <!-- タイマータブ -->
+        <div id="timer-tab" class="tab-content">
+            <div id="timer-display" class="timer-display">00:00:00</div>
+
+            <div id="timer-setup" class="time-inputs">
+                <input type="number" id="hours-input" class="time-input" min="0" max="23" value="0">
+                <span class="time-label">時間</span>
+                <input type="number" id="minutes-input" class="time-input" min="0" max="59" value="0">
+                <span class="time-label">分</span>
+                <input type="number" id="seconds-input" class="time-input" min="0" max="59" value="0">
+                <span class="time-label">秒</span>
+            </div>
+
+            <div id="timer-setup-buttons">
+                <button id="timer-start-btn" class="button start-btn">開始</button>
+                <button id="timer-cancel-btn" class="button cancel-btn">キャンセル</button>
+            </div>
+
+            <div id="timer-control-buttons" style="display: none;">
+                <button id="timer-pause-btn" class="button stop-btn">ストップ</button>
+                <button id="timer-resume-btn" class="button start-btn" style="display: none;">スタート</button>
+                <button id="timer-cancel-running-btn" class="button cancel-btn" style="display: none;">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ストップウォッチ用変数
+        let stopwatchStartTime = 0;
+        let stopwatchElapsedTime = 0;
+        let stopwatchInterval = null;
+        let stopwatchIsRunning = false;
+
+        // タイマー用変数
+        let timerStartTime = 0;
+        let timerDuration = 0;
+        let timerRemaining = 0;
+        let timerInterval = null;
+        let timerIsRunning = false;
+        let timerIsPaused = false;
+
+        // アラーム用変数
+        let alarms = [];
+        let alarmCheckInterval = null;
+        let currentTimeInterval = null;
+
+        // スヌーズ中のアラーム管理
+        let snoozeAlarms = [];
+
+        // アラーム音制御用変数
+        let alarmSoundInterval = null;
+        let currentAudioContext = null;
+
+        // 世界時計用変数
+        let worldClocks = [];
+        let worldClockInterval = null;
+
+        // 日本時間を取得する関数
+        function getJapanTime() {
+            const now = new Date();
+            const japanTime = new Date(now.toLocaleString("en-US", {timeZone: "Asia/Tokyo"}));
+            return japanTime;
+        }
+
+        // 全角数字を半角数字に変換する関数
+        function convertFullWidthToHalfWidth(str) {
+            return str.replace(/[０-９]/g, function(s) {
+                return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+            });
+        }
+
+        // DOM要素の取得
+        const stopwatchDisplay = document.getElementById('stopwatch-display');
+        const stopwatchStartBtn = document.getElementById('stopwatch-start-btn');
+        const stopwatchStopBtn = document.getElementById('stopwatch-stop-btn');
+        const stopwatchResetBtn = document.getElementById('stopwatch-reset-btn');
+
+        const timerDisplay = document.getElementById('timer-display');
+        const hoursInput = document.getElementById('hours-input');
+        const minutesInput = document.getElementById('minutes-input');
+        const secondsInput = document.getElementById('seconds-input');
+        const timerStartBtn = document.getElementById('timer-start-btn');
+        const timerCancelBtn = document.getElementById('timer-cancel-btn');
+        const timerPauseBtn = document.getElementById('timer-pause-btn');
+        const timerResumeBtn = document.getElementById('timer-resume-btn');
+        const timerCancelRunningBtn = document.getElementById('timer-cancel-running-btn');
+        const timerSetup = document.getElementById('timer-setup');
+        const timerSetupButtons = document.getElementById('timer-setup-buttons');
+        const timerControlButtons = document.getElementById('timer-control-buttons');
+
+        const alarmHourInput = document.getElementById('alarm-hour-input');
+        const alarmMinuteInput = document.getElementById('alarm-minute-input');
+        const alarmLabelInput = document.getElementById('alarm-label-input');
+        const addAlarmBtn = document.getElementById('add-alarm-btn');
+        const alarmList = document.getElementById('alarm-list');
+        const dayButtons = document.querySelectorAll('.day-btn');
+        const snoozeToggle = document.getElementById('snooze-toggle');
+        const snoozeDurationInput = document.getElementById('snooze-duration-input');
+
+        const cityDropdown = document.getElementById('city-dropdown');
+        const citySearch = document.getElementById('city-search');
+        const searchResults = document.getElementById('search-results');
+        const addCityBtn = document.getElementById('add-city-btn');
+        const worldClockList = document.getElementById('world-clock-list');
+
+        // 都市データベース（アルファベット・あいうえお順）
+        const cityDatabase = [
+            // A
+            { name: 'アーメダバード (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'アゴータス (フィリピン)', timezone: 'Asia/Manila' },
+            { name: 'アスンシオン (パラグアイ)', timezone: 'America/Asuncion' },
+            { name: 'アトランタ (アメリカ)', timezone: 'America/New_York' },
+            { name: 'アテネ (ギリシャ)', timezone: 'Europe/Athens' },
+            { name: 'アデレード (オーストラリア)', timezone: 'Australia/Adelaide' },
+            { name: 'アブダビ (UAE)', timezone: 'Asia/Dubai' },
+            { name: 'アムステルダム (オランダ)', timezone: 'Europe/Amsterdam' },
+            { name: 'アンカラ (トルコ)', timezone: 'Europe/Istanbul' },
+            { name: 'アンカレッジ (アメリカ)', timezone: 'America/Anchorage' },
+
+            // I
+            { name: 'イスタンブール (トルコ)', timezone: 'Europe/Istanbul' },
+            { name: 'イズミール (トルコ)', timezone: 'Europe/Istanbul' },
+
+            // U
+            { name: 'ウィーン (オーストリア)', timezone: 'Europe/Vienna' },
+            { name: 'ウラジオストク (ロシア)', timezone: 'Asia/Vladivostok' },
+            { name: 'ウランバートル (モンゴル)', timezone: 'Asia/Ulaanbaatar' },
+
+            // E
+            { name: 'エディンバラ (スコットランド)', timezone: 'Europe/London' },
+
+            // O
+            { name: 'オーランド (アメリカ)', timezone: 'America/New_York' },
+            { name: 'オークランド (ニュージーランド)', timezone: 'Pacific/Auckland' },
+            { name: 'オスロ (ノルウェー)', timezone: 'Europe/Oslo' },
+            { name: 'オタワ (カナダ)', timezone: 'America/Toronto' },
+            { name: 'オデッサ (ウクライナ)', timezone: 'Europe/Kiev' },
+
+            // K
+            { name: 'カイロ (エジプト)', timezone: 'Africa/Cairo' },
+            { name: 'カサブランカ (モロッコ)', timezone: 'Africa/Casablanca' },
+            { name: 'カトマンズ (ネパール)', timezone: 'Asia/Kathmandu' },
+            { name: 'カラチ (パキスタン)', timezone: 'Asia/Karachi' },
+            { name: 'カルカッタ (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'カルガリー (カナダ)', timezone: 'America/Edmonton' },
+            { name: 'キエフ (ウクライナ)', timezone: 'Europe/Kiev' },
+            { name: 'キト (エクアドル)', timezone: 'America/Guayaquil' },
+            { name: 'キューバ (ハバナ)', timezone: 'America/Havana' },
+            { name: 'キングストン (ジャマイカ)', timezone: 'America/Jamaica' },
+            { name: 'クアラルンプール (マレーシア)', timezone: 'Asia/Kuala_Lumpur' },
+            { name: 'クライストチャーチ (ニュージーランド)', timezone: 'Pacific/Auckland' },
+            { name: 'グアテマラシティ (グアテマラ)', timezone: 'America/Guatemala' },
+            { name: 'ケープタウン (南アフリカ)', timezone: 'Africa/Johannesburg' },
+            { name: 'コペンハーゲン (デンマーク)', timezone: 'Europe/Copenhagen' },
+            { name: 'コロンボ (スリランカ)', timezone: 'Asia/Colombo' },
+
+            // S
+            { name: 'サンアントニオ (アメリカ)', timezone: 'America/Chicago' },
+            { name: 'サンティアゴ (チリ)', timezone: 'America/Santiago' },
+            { name: 'サンディエゴ (アメリカ)', timezone: 'America/Los_Angeles' },
+            { name: 'サンフランシスコ (アメリカ)', timezone: 'America/Los_Angeles' },
+            { name: 'サンパウロ (ブラジル)', timezone: 'America/Sao_Paulo' },
+            { name: 'シアトル (アメリカ)', timezone: 'America/Los_Angeles' },
+            { name: 'シカゴ (アメリカ)', timezone: 'America/Chicago' },
+            { name: 'シドニー (オーストラリア)', timezone: 'Australia/Sydney' },
+            { name: 'シンガポール', timezone: 'Asia/Singapore' },
+            { name: 'ストックホルム (スウェーデン)', timezone: 'Europe/Stockholm' },
+            { name: 'ソウル (韓国)', timezone: 'Asia/Seoul' },
+            { name: 'ソフィア (ブルガリア)', timezone: 'Europe/Sofia' },
+
+            // T
+            { name: 'ダッカ (バングラデシュ)', timezone: 'Asia/Dhaka' },
+            { name: 'ダラス (アメリカ)', timezone: 'America/Chicago' },
+            { name: 'ダブリン (アイルランド)', timezone: 'Europe/Dublin' },
+            { name: 'チューリッヒ (スイス)', timezone: 'Europe/Zurich' },
+            { name: 'テヘラン (イラン)', timezone: 'Asia/Tehran' },
+            { name: 'テルアビブ (イスラエル)', timezone: 'Asia/Jerusalem' },
+            { name: 'デトロイト (アメリカ)', timezone: 'America/Detroit' },
+            { name: 'デンバー (アメリカ)', timezone: 'America/Denver' },
+            { name: 'トロント (カナダ)', timezone: 'America/Toronto' },
+
+            // N
+            { name: 'ナイロビ (ケニア)', timezone: 'Africa/Nairobi' },
+            { name: 'ニューオーリンズ (アメリカ)', timezone: 'America/Chicago' },
+            { name: 'ニューデリー (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'ニューヨーク (アメリカ)', timezone: 'America/New_York' },
+
+            // H
+            { name: 'バーミンガム (イギリス)', timezone: 'Europe/London' },
+            { name: 'バグダッド (イラク)', timezone: 'Asia/Baghdad' },
+            { name: 'バンクーバー (カナダ)', timezone: 'America/Vancouver' },
+            { name: 'バンコク (タイ)', timezone: 'Asia/Bangkok' },
+            { name: 'バンガロール (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'パナマシティ (パナマ)', timezone: 'America/Panama' },
+            { name: 'パリ (フランス)', timezone: 'Europe/Paris' },
+            { name: 'パース (オーストラリア)', timezone: 'Australia/Perth' },
+            { name: 'ヒューストン (アメリカ)', timezone: 'America/Chicago' },
+            { name: 'フィニックス (アメリカ)', timezone: 'America/Phoenix' },
+            { name: 'フィラデルフィア (アメリカ)', timezone: 'America/New_York' },
+            { name: 'プラハ (チェコ)', timezone: 'Europe/Prague' },
+            { name: 'ブエノスアイレス (アルゼンチン)', timezone: 'America/Argentina/Buenos_Aires' },
+            { name: 'ブダペスト (ハンガリー)', timezone: 'Europe/Budapest' },
+            { name: 'ブラジリア (ブラジル)', timezone: 'America/Sao_Paulo' },
+            { name: 'ブリスベン (オーストラリア)', timezone: 'Australia/Brisbane' },
+            { name: 'ブリュッセル (ベルギー)', timezone: 'Europe/Brussels' },
+            { name: 'ベルリン (ドイツ)', timezone: 'Europe/Berlin' },
+            { name: 'ベルン (スイス)', timezone: 'Europe/Zurich' },
+            { name: 'ボストン (アメリカ)', timezone: 'America/New_York' },
+            { name: 'ボンベイ (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'ホノルル (ハワイ)', timezone: 'Pacific/Honolulu' },
+
+            // M
+            { name: 'マイアミ (アメリカ)', timezone: 'America/New_York' },
+            { name: 'マドリード (スペイン)', timezone: 'Europe/Madrid' },
+            { name: 'マニラ (フィリピン)', timezone: 'Asia/Manila' },
+            { name: 'ミラノ (イタリア)', timezone: 'Europe/Rome' },
+            { name: 'ミュンヘン (ドイツ)', timezone: 'Europe/Berlin' },
+            { name: 'ムンバイ (インド)', timezone: 'Asia/Kolkata' },
+            { name: 'メキシコシティ (メキシコ)', timezone: 'America/Mexico_City' },
+            { name: 'メルボルン (オーストラリア)', timezone: 'Australia/Melbourne' },
+            { name: 'モスクワ (ロシア)', timezone: 'Europe/Moscow' },
+            { name: 'モントリオール (カナダ)', timezone: 'America/Montreal' },
+            { name: 'モンテビデオ (ウルグアイ)', timezone: 'America/Montevideo' },
+
+            // Y
+            { name: 'ヤンゴン (ミャンマー)', timezone: 'Asia/Yangon' },
+            { name: 'ヨハネスブルグ (南アフリカ)', timezone: 'Africa/Johannesburg' },
+
+            // R
+            { name: 'ラスベガス (アメリカ)', timezone: 'America/Los_Angeles' },
+            { name: 'リオデジャネイロ (ブラジル)', timezone: 'America/Sao_Paulo' },
+            { name: 'リスボン (ポルトガル)', timezone: 'Europe/Lisbon' },
+            { name: 'リマ (ペルー)', timezone: 'America/Lima' },
+            { name: 'ルクセンブルク', timezone: 'Europe/Luxembourg' },
+            { name: 'ローマ (イタリア)', timezone: 'Europe/Rome' },
+            { name: 'ロサンゼルス (アメリカ)', timezone: 'America/Los_Angeles' },
+            { name: 'ロンドン (イギリス)', timezone: 'Europe/London' },
+
+            // W
+            { name: 'ワシントンDC (アメリカ)', timezone: 'America/New_York' },
+            { name: 'ワルシャワ (ポーランド)', timezone: 'Europe/Warsaw' },
+
+            // 数字・その他
+            { name: '上海 (中国)', timezone: 'Asia/Shanghai' },
+            { name: '北京 (中国)', timezone: 'Asia/Shanghai' },
+            { name: '台北 (台湾)', timezone: 'Asia/Taipei' },
+            { name: '香港', timezone: 'Asia/Hong_Kong' },
+            { name: '澳門 (マカオ)', timezone: 'Asia/Macau' },
+            { name: 'ドバイ (UAE)', timezone: 'Asia/Dubai' },
+            { name: 'ジャカルタ (インドネシア)', timezone: 'Asia/Jakarta' },
+            { name: 'ハノイ (ベトナム)', timezone: 'Asia/Ho_Chi_Minh' },
+            { name: 'ホーチミン (ベトナム)', timezone: 'Asia/Ho_Chi_Minh' },
+            { name: 'プノンペン (カンボジア)', timezone: 'Asia/Phnom_Penh' },
+            { name: 'ビエンチャン (ラオス)', timezone: 'Asia/Vientiane' }
+        ];
+
+        let selectedCity = null;
+
+        // タブ切り替え機能
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => tab.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+
+            if (tabName === 'worldclock') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('worldclock-tab').classList.add('active');
+                if (!worldClockInterval) {
+                    worldClockInterval = setInterval(updateWorldClocks, 1000);
+                    updateWorldClocks(); // 初回表示
+                }
+            } else if (tabName === 'alarm') {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('alarm-tab').classList.add('active');
+                if (!alarmCheckInterval) {
+                    startAlarmCheck();
+                }
+                if (!currentTimeInterval) {
+                    currentTimeInterval = setInterval(updateCurrentTimeDisplay, 1000);
+                    updateCurrentTimeDisplay(); // 初回表示
+                }
+            } else if (tabName === 'stopwatch') {
+                document.querySelector('.tab:nth-child(3)').classList.add('active');
+                document.getElementById('stopwatch-tab').classList.add('active');
+            } else if (tabName === 'timer') {
+                document.querySelector('.tab:nth-child(4)').classList.add('active');
+                document.getElementById('timer-tab').classList.add('active');
+            }
+        }
+
+        // 時間フォーマット関数
+        function formatStopwatchTime(milliseconds) {
+            const totalSeconds = Math.floor(milliseconds / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const ms = Math.floor((milliseconds % 1000));
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+        }
+
+        function formatTimerTime(totalSeconds) {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function formatAlarmTime(hour, minute) {
+            return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        }
+
+        // ストップウォッチ機能
+        function updateStopwatchDisplay() {
+            const currentTime = Date.now();
+            stopwatchElapsedTime = currentTime - stopwatchStartTime;
+            stopwatchDisplay.textContent = formatStopwatchTime(stopwatchElapsedTime);
+        }
+
+        function startStopwatch() {
+            if (!stopwatchIsRunning) {
+                stopwatchStartTime = Date.now() - stopwatchElapsedTime;
+                stopwatchInterval = setInterval(updateStopwatchDisplay, 10);
+                stopwatchIsRunning = true;
+                stopwatchStartBtn.disabled = true;
+                stopwatchStopBtn.disabled = false;
+            }
+        }
+
+        function stopStopwatch() {
+            if (stopwatchIsRunning) {
+                clearInterval(stopwatchInterval);
+                stopwatchIsRunning = false;
+                stopwatchStartBtn.disabled = false;
+                stopwatchStopBtn.disabled = true;
+            }
+        }
+
+        function resetStopwatch() {
+            clearInterval(stopwatchInterval);
+            stopwatchIsRunning = false;
+            stopwatchElapsedTime = 0;
+            stopwatchStartBtn.disabled = false;
+            stopwatchStopBtn.disabled = true;
+            stopwatchDisplay.textContent = '00:00:00.000';
+        }
+
+        // タイマー機能
+        function updateTimerDisplay() {
+            const currentTime = Date.now();
+            const elapsed = Math.floor((currentTime - timerStartTime) / 1000);
+            timerRemaining = Math.max(0, timerDuration - elapsed);
+
+            timerDisplay.textContent = formatTimerTime(timerRemaining);
+
+            if (timerRemaining <= 0) {
+                clearInterval(timerInterval);
+                timerIsRunning = false;
+                alert('時間になりました！');
+                resetTimerToSetup();
+            }
+        }
+
+        function startTimer() {
+            const hours = parseInt(hoursInput.value) || 0;
+            const minutes = parseInt(minutesInput.value) || 0;
+            const seconds = parseInt(secondsInput.value) || 0;
+
+            timerDuration = hours * 3600 + minutes * 60 + seconds;
+
+            if (timerDuration <= 0) {
+                alert('時間を設定してください');
+                return;
+            }
+
+            timerStartTime = Date.now();
+            timerInterval = setInterval(updateTimerDisplay, 100);
+            timerIsRunning = true;
+            timerIsPaused = false;
+
+            timerSetup.style.display = 'none';
+            timerSetupButtons.style.display = 'none';
+            timerControlButtons.style.display = 'block';
+            timerPauseBtn.style.display = 'inline-block';
+            timerResumeBtn.style.display = 'none';
+            timerCancelRunningBtn.style.display = 'none';
+        }
+
+        function pauseTimer() {
+            if (timerIsRunning) {
+                clearInterval(timerInterval);
+                timerIsRunning = false;
+                timerIsPaused = true;
+                timerPauseBtn.style.display = 'none';
+                timerResumeBtn.style.display = 'inline-block';
+                timerCancelRunningBtn.style.display = 'inline-block';
+            }
+        }
+
+        function resumeTimer() {
+            if (timerIsPaused) {
+                const pausedDuration = timerDuration - timerRemaining;
+                timerStartTime = Date.now() - (pausedDuration * 1000);
+                timerInterval = setInterval(updateTimerDisplay, 100);
+                timerIsRunning = true;
+                timerIsPaused = false;
+                timerPauseBtn.style.display = 'inline-block';
+                timerResumeBtn.style.display = 'none';
+                timerCancelRunningBtn.style.display = 'none';
+            }
+        }
+
+        function cancelTimer() {
+            resetTimerToSetup();
+        }
+
+        function resetTimerToSetup() {
+            clearInterval(timerInterval);
+            timerIsRunning = false;
+            timerIsPaused = false;
+            timerRemaining = 0;
+
+            timerSetup.style.display = 'flex';
+            timerSetupButtons.style.display = 'block';
+            timerControlButtons.style.display = 'none';
+
+            const hours = parseInt(hoursInput.value) || 0;
+            const minutes = parseInt(minutesInput.value) || 0;
+            const seconds = parseInt(secondsInput.value) || 0;
+            const totalSeconds = hours * 3600 + minutes * 60 + seconds;
+
+            timerDisplay.textContent = formatTimerTime(totalSeconds);
+        }
+
+        // 入力値変更時の表示更新
+        function updateTimerDisplayFromInput() {
+            if (!timerIsRunning && !timerIsPaused) {
+                const hours = parseInt(hoursInput.value) || 0;
+                const minutes = parseInt(minutesInput.value) || 0;
+                const seconds = parseInt(secondsInput.value) || 0;
+                const totalSeconds = hours * 3600 + minutes * 60 + seconds;
+
+                timerDisplay.textContent = formatTimerTime(totalSeconds);
+            }
+        }
+
+        // アラーム機能
+        function addAlarm() {
+            // 入力値を全角から半角に変換
+            const hourValue = convertFullWidthToHalfWidth(alarmHourInput.value);
+            const minuteValue = convertFullWidthToHalfWidth(alarmMinuteInput.value);
+            const snoozeDurationValue = convertFullWidthToHalfWidth(snoozeDurationInput.value);
+
+            const hour = parseInt(hourValue);
+            const minute = parseInt(minuteValue);
+            const label = alarmLabelInput.value.trim();
+            const selectedDays = Array.from(document.querySelectorAll('.day-btn.selected')).map(btn => parseInt(btn.dataset.day));
+            const isOneTime = selectedDays.length === 0;
+            const hasSnooze = snoozeToggle.classList.contains('active');
+            const snoozeDuration = parseInt(snoozeDurationValue) || 5;
+
+            // 入力値のバリデーション
+            if (isNaN(hour) || isNaN(minute)) {
+                alert('数値を入力してください');
+                return;
+            }
+
+            // 24時間形式の時刻バリデーション
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                alert('正しい時刻を入力してください (時間: 0-23, 分: 0-59)');
+                return;
+            }
+
+            console.log('アラーム追加:', { hour, minute, label, selectedDays, isOneTime, hasSnooze });
+
+            const newAlarm = {
+                id: Date.now(),
+                hour: hour,
+                minute: minute,
+                label: label || 'アラーム',
+                days: selectedDays,
+                isOneTime: isOneTime,
+                enabled: true,
+                hasSnooze: hasSnooze,
+                snoozeDuration: snoozeDuration,
+                triggered: false
+            };
+
+            alarms.push(newAlarm);
+            console.log('現在のアラーム一覧:', alarms);
+            renderAlarms();
+            saveAlarms();
+
+            // フォームをリセット
+            alarmLabelInput.value = '';
+            document.querySelectorAll('.day-btn').forEach(btn => btn.classList.remove('selected'));
+        }
+
+        function renderAlarms() {
+            alarmList.innerHTML = '';
+            alarms.forEach(alarm => {
+                const alarmElement = createAlarmElement(alarm);
+                alarmList.appendChild(alarmElement);
+            });
+        }
+
+        function createAlarmElement(alarm) {
+            const alarmDiv = document.createElement('div');
+            alarmDiv.className = `alarm-item ${alarm.enabled ? '' : 'disabled'}`;
+
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+            let dayText;
+            if (alarm.isOneTime) {
+                dayText = alarm.triggered ? '実行済み' : '一度だけ';
+            } else {
+                dayText = alarm.days.map(day => dayNames[day]).join(', ');
+            }
+
+            const snoozeInfo = alarm.hasSnooze ? ` (スヌーズ${alarm.snoozeDuration}分)` : '';
+
+            alarmDiv.innerHTML = `
+                <div>
+                    <div class="alarm-time">${formatAlarmTime(alarm.hour, alarm.minute)}</div>
+                    <div class="alarm-label-display">${alarm.label}</div>
+                    <div class="alarm-days">${dayText}${snoozeInfo}</div>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="alarm-toggle ${alarm.enabled ? 'active' : ''}" onclick="toggleAlarm(${alarm.id})"></div>
+                    <button class="delete-btn" onclick="deleteAlarm(${alarm.id})">削除</button>
+                </div>
+            `;
+
+            return alarmDiv;
+        }
+
+        function toggleAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            if (alarm) {
+                alarm.enabled = !alarm.enabled;
+                renderAlarms();
+                saveAlarms();
+            }
+        }
+
+        function deleteAlarm(id) {
+            alarms = alarms.filter(a => a.id !== id);
+            renderAlarms();
+            saveAlarms();
+        }
+
+        function checkAlarms() {
+            const now = getJapanTime();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            const currentDay = now.getDay();
+
+            console.log(`現在時刻: ${currentHour}:${currentMinute}, 曜日: ${currentDay}`);
+            console.log('アクティブなアラーム数:', alarms.filter(a => a.enabled).length);
+
+            // 現在時刻表示を更新
+            updateCurrentTimeDisplay();
+
+            // 通常のアラームチェック
+            alarms.forEach(alarm => {
+                if (alarm.enabled && !alarm.triggered &&
+                    alarm.hour === currentHour &&
+                    alarm.minute === currentMinute) {
+
+                    let shouldTrigger = false;
+
+                    if (alarm.isOneTime) {
+                        shouldTrigger = true;
+                        alarm.triggered = true;
+                        alarm.enabled = false;
+                    } else if (alarm.days.includes(currentDay)) {
+                        shouldTrigger = true;
+                    }
+
+                    if (shouldTrigger) {
+                        console.log('アラーム発火:', alarm.label, formatAlarmTime(alarm.hour, alarm.minute));
+                        triggerAlarm(alarm);
+                    }
+                }
+            });
+
+            // スヌーズアラームチェック
+            snoozeAlarms.forEach((snoozeAlarm, index) => {
+                if (now >= snoozeAlarm.triggerTime) {
+                    console.log('スヌーズアラーム発火:', snoozeAlarm.originalAlarm.label);
+                    triggerAlarm(snoozeAlarm.originalAlarm);
+                    snoozeAlarms.splice(index, 1);
+                }
+            });
+
+            saveAlarms();
+            renderAlarms();
+        }
+
+        function triggerAlarm(alarm) {
+            console.log('triggerAlarm実行:', alarm.label);
+
+            // 音声通知
+            try {
+                playAlarmSound();
+                console.log('アラーム音再生成功');
+            } catch (e) {
+                console.error('アラーム音再生エラー:', e);
+            }
+
+            // 視覚通知
+            try {
+                showAlarmNotification(alarm);
+                console.log('視覚通知表示成功');
+            } catch (e) {
+                console.error('視覚通知エラー:', e);
+            }
+        }
+
+        function playAlarmSound() {
+            // 既存のアラーム音を停止
+            stopAlarmSound();
+
+            // Web Audio APIでアラーム音を生成
+            currentAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+            // 初回音
+            const oscillator = currentAudioContext.createOscillator();
+            const gainNode = currentAudioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(currentAudioContext.destination);
+
+            oscillator.frequency.setValueAtTime(800, currentAudioContext.currentTime);
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, currentAudioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, currentAudioContext.currentTime + 0.5);
+
+            oscillator.start(currentAudioContext.currentTime);
+            oscillator.stop(currentAudioContext.currentTime + 0.5);
+
+            // 繰り返し音
+            let beepCount = 0;
+            alarmSoundInterval = setInterval(() => {
+                if (beepCount >= 10 || !currentAudioContext) {
+                    clearInterval(alarmSoundInterval);
+                    alarmSoundInterval = null;
+                    return;
+                }
+
+                const osc = currentAudioContext.createOscillator();
+                const gain = currentAudioContext.createGain();
+
+                osc.connect(gain);
+                gain.connect(currentAudioContext.destination);
+
+                osc.frequency.setValueAtTime(beepCount % 2 === 0 ? 800 : 600, currentAudioContext.currentTime);
+                osc.type = 'sine';
+
+                gain.gain.setValueAtTime(0.3, currentAudioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, currentAudioContext.currentTime + 0.3);
+
+                osc.start(currentAudioContext.currentTime);
+                osc.stop(currentAudioContext.currentTime + 0.3);
+
+                beepCount++;
+            }, 600);
+        }
+
+        function stopAlarmSound() {
+            // 繰り返し音を停止
+            if (alarmSoundInterval) {
+                clearInterval(alarmSoundInterval);
+                alarmSoundInterval = null;
+                console.log('アラーム繰り返し音を停止');
+            }
+
+            // オーディオコンテキストを停止
+            if (currentAudioContext) {
+                try {
+                    currentAudioContext.close();
+                    currentAudioContext = null;
+                    console.log('オーディオコンテキストを停止');
+                } catch (e) {
+                    console.log('オーディオコンテキスト停止エラー:', e);
+                }
+            }
+        }
+
+        function showAlarmNotification(alarm) {
+            // 既存の通知を削除
+            const existingNotification = document.querySelector('.alarm-notification');
+            const existingOverlay = document.querySelector('.alarm-overlay');
+            if (existingNotification) existingNotification.remove();
+            if (existingOverlay) existingOverlay.remove();
+
+            // オーバーレイ作成
+            const overlay = document.createElement('div');
+            overlay.className = 'alarm-overlay';
+
+            // 通知ウィンドウ作成
+            const notification = document.createElement('div');
+            notification.className = 'alarm-notification';
+
+            notification.innerHTML = `
+                <h2>🔔 アラーム</h2>
+                <p><strong>${alarm.label}</strong></p>
+                <div class="alarm-time-big">${formatAlarmTime(alarm.hour, alarm.minute)}</div>
+                <div class="notification-buttons">
+                    <button class="notification-btn stop-alarm-btn" onclick="stopAlarmNotification()">停止</button>
+                    ${alarm.hasSnooze ? `<button class="notification-btn snooze-alarm-btn" onclick="snoozeAlarmNotification(${JSON.stringify(alarm).replace(/"/g, '&quot;')})">\u30b9\u30cc\u30fc\u30ba (${alarm.snoozeDuration}\u5206)</button>` : ''}
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            document.body.appendChild(notification);
+        }
+
+        function stopAlarmNotification() {
+            // アラーム音を停止
+            stopAlarmSound();
+
+            // 通知を除去
+            const notification = document.querySelector('.alarm-notification');
+            const overlay = document.querySelector('.alarm-overlay');
+            if (notification) notification.remove();
+            if (overlay) overlay.remove();
+
+            console.log('アラーム通知を停止しました');
+        }
+
+        function snoozeAlarmNotification(alarm) {
+            const snoozeTime = getJapanTime();
+            snoozeTime.setMinutes(snoozeTime.getMinutes() + alarm.snoozeDuration);
+            snoozeAlarms.push({
+                originalAlarm: alarm,
+                triggerTime: snoozeTime
+            });
+
+            stopAlarmNotification();
+        }
+
+        function updateCurrentTimeDisplay() {
+            const now = getJapanTime();
+            const timeString = now.toLocaleTimeString('ja-JP', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            const dateString = now.toLocaleDateString('ja-JP', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                weekday: 'short'
+            });
+
+            const currentTimeElement = document.getElementById('current-time');
+            const currentDateElement = document.getElementById('current-date');
+
+            if (currentTimeElement) currentTimeElement.textContent = timeString;
+            if (currentDateElement) currentDateElement.textContent = dateString;
+        }
+
+        function startAlarmCheck() {
+            alarmCheckInterval = setInterval(checkAlarms, 1000); // 1秒ごとにチェック
+            console.log('アラームチェック開始（1秒間隔）');
+        }
+
+        function saveAlarms() {
+            localStorage.setItem('timerAppAlarms', JSON.stringify(alarms));
+        }
+
+        function loadAlarms() {
+            const saved = localStorage.getItem('timerAppAlarms');
+            if (saved) {
+                alarms = JSON.parse(saved);
+                renderAlarms();
+            }
+        }
+
+        // 曜日選択機能
+        dayButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                this.classList.toggle('selected');
+            });
+        });
+
+        // スヌーズトグル機能
+        snoozeToggle.addEventListener('click', function() {
+            this.classList.toggle('active');
+            snoozeDurationInput.disabled = !this.classList.contains('active');
+        });
+
+        // 世界時計機能 - 予測検索
+        function searchCities(query) {
+            if (!query.trim()) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            const queryLower = query.toLowerCase();
+
+            // 複数の検索方法で都市を絞り込み
+            const filtered = cityDatabase.filter(city => {
+                const cityNameLower = city.name.toLowerCase();
+
+                // 1. 完全一致優先
+                if (cityNameLower === queryLower) return true;
+
+                // 2. 前方一致（最も重要）
+                if (cityNameLower.startsWith(queryLower)) return true;
+
+                // 3. ひらがな・カタカナの前方一致
+                if (city.name.startsWith(query)) return true;
+
+                // 4. 部分一致
+                if (cityNameLower.includes(queryLower)) return true;
+
+                // 5. 読み仮名での検索（「い」→「イスタンブール」など）
+                const hiraganaQuery = convertKatakanaToHiragana(query);
+                if (convertKatakanaToHiragana(city.name).includes(hiraganaQuery)) return true;
+
+                return false;
+            });
+
+            // 検索結果をソート（関連度順）
+            const sortedResults = filtered.sort((a, b) => {
+                const aName = a.name.toLowerCase();
+                const bName = b.name.toLowerCase();
+
+                // 完全一致が最優先
+                if (aName === queryLower) return -1;
+                if (bName === queryLower) return 1;
+
+                // 前方一致が次に優先
+                const aStartsWith = aName.startsWith(queryLower);
+                const bStartsWith = bName.startsWith(queryLower);
+                if (aStartsWith && !bStartsWith) return -1;
+                if (!aStartsWith && bStartsWith) return 1;
+
+                // アルファベット順でソート
+                return aName.localeCompare(bName, 'ja');
+            });
+
+            if (sortedResults.length === 0) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            searchResults.innerHTML = '';
+            sortedResults.slice(0, 10).forEach(city => { // 最大10件まで表示
+                const item = document.createElement('div');
+                item.className = 'search-result-item';
+                item.textContent = city.name;
+                item.addEventListener('click', () => selectCity(city));
+                searchResults.appendChild(item);
+            });
+
+            searchResults.style.display = 'block';
+        }
+
+        // カタカナをひらがなに変換する関数
+        function convertKatakanaToHiragana(str) {
+            return str.replace(/[\u30A1-\u30F6]/g, function(match) {
+                const chr = match.charCodeAt(0) - 0x60;
+                return String.fromCharCode(chr);
+            });
+        }
+
+        function selectCity(city) {
+            selectedCity = city;
+            citySearch.value = city.name;
+            searchResults.style.display = 'none';
+        }
+
+        function addCity() {
+            let cityToAdd = null;
+
+            // ドロップダウンからの選択をチェック
+            if (cityDropdown.value) {
+                const dropdownText = cityDropdown.options[cityDropdown.selectedIndex].text;
+                cityToAdd = {
+                    timezone: cityDropdown.value,
+                    name: dropdownText
+                };
+            }
+            // 検索からの選択をチェック
+            else if (selectedCity) {
+                cityToAdd = selectedCity;
+            }
+
+            if (!cityToAdd) {
+                alert('ドロップダウンから選択するか、検索結果から都市を選択してください');
+                return;
+            }
+
+            // 重複チェック
+            if (worldClocks.some(clock => clock.timezone === cityToAdd.timezone && clock.name === cityToAdd.name)) {
+                alert('この都市は既に追加されています');
+                return;
+            }
+
+            const newCity = {
+                id: Date.now(),
+                timezone: cityToAdd.timezone,
+                name: cityToAdd.name
+            };
+
+            worldClocks.push(newCity);
+            renderWorldClocks();
+            saveWorldClocks();
+
+            // 入力をリセット
+            cityDropdown.value = '';
+            citySearch.value = '';
+            selectedCity = null;
+            searchResults.style.display = 'none';
+            console.log('都市を追加:', newCity.name);
+        }
+
+        function removeCity(id) {
+            worldClocks = worldClocks.filter(clock => clock.id !== id);
+            renderWorldClocks();
+            saveWorldClocks();
+            console.log('都市を削除:', id);
+        }
+
+        function renderWorldClocks() {
+            worldClockList.innerHTML = '';
+            worldClocks.forEach(city => {
+                const cityElement = createCityElement(city);
+                worldClockList.appendChild(cityElement);
+            });
+        }
+
+        function createCityElement(city) {
+            const cityDiv = document.createElement('div');
+            cityDiv.className = 'city-clock-item';
+
+            // 現在の時刻とtime差を計算
+            const now = new Date();
+            const japanTime = getJapanTime();
+            const cityTime = new Date(now.toLocaleString("en-US", {timeZone: city.timezone}));
+
+            // 時差を計算（時間単位）
+            const timeDiff = Math.round((cityTime.getTime() - japanTime.getTime()) / (1000 * 60 * 60));
+            const diffText = timeDiff >= 0 ? `+${timeDiff}時間` : `${timeDiff}時間`;
+
+            const timeString = cityTime.toLocaleTimeString('ja-JP', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            const dateString = cityTime.toLocaleDateString('ja-JP', {
+                month: '2-digit',
+                day: '2-digit',
+                weekday: 'short'
+            });
+
+            cityDiv.innerHTML = `
+                <div class="city-info">
+                    <div class="city-name">${city.name}</div>
+                    <div class="city-time">${timeString}</div>
+                    <div class="time-difference">日本時間 ${diffText} | ${dateString}</div>
+                </div>
+                <button class="remove-city-btn" onclick="removeCity(${city.id})">削除</button>
+            `;
+
+            return cityDiv;
+        }
+
+        function updateWorldClocks() {
+            if (worldClocks.length > 0) {
+                renderWorldClocks();
+            }
+        }
+
+        function saveWorldClocks() {
+            localStorage.setItem('timerAppWorldClocks', JSON.stringify(worldClocks));
+        }
+
+        function loadWorldClocks() {
+            const saved = localStorage.getItem('timerAppWorldClocks');
+            if (saved) {
+                worldClocks = JSON.parse(saved);
+                renderWorldClocks();
+            }
+        }
+
+        // イベントリスナー
+        stopwatchStartBtn.addEventListener('click', startStopwatch);
+        stopwatchStopBtn.addEventListener('click', stopStopwatch);
+        stopwatchResetBtn.addEventListener('click', resetStopwatch);
+
+        timerStartBtn.addEventListener('click', startTimer);
+        timerCancelBtn.addEventListener('click', cancelTimer);
+        timerPauseBtn.addEventListener('click', pauseTimer);
+        timerResumeBtn.addEventListener('click', resumeTimer);
+        timerCancelRunningBtn.addEventListener('click', cancelTimer);
+
+        hoursInput.addEventListener('input', updateTimerDisplayFromInput);
+        minutesInput.addEventListener('input', updateTimerDisplayFromInput);
+        secondsInput.addEventListener('input', updateTimerDisplayFromInput);
+
+        addAlarmBtn.addEventListener('click', addAlarm);
+
+        // 入力フィールドの全角数字自動変換
+        function addInputConversion(inputElement) {
+            inputElement.addEventListener('input', function() {
+                const cursorPosition = this.selectionStart;
+                const convertedValue = convertFullWidthToHalfWidth(this.value);
+                if (this.value !== convertedValue) {
+                    this.value = convertedValue;
+                    this.setSelectionRange(cursorPosition, cursorPosition);
+                    console.log('全角数字を変換しました:', convertedValue);
+                }
+            });
+        }
+
+        // 全角数字を半角数字に変換する関数
+        function convertAndValidateInput(input, min, max) {
+            // 全角数字を半角に変換
+            let value = input.value.replace(/[０-９]/g, function(s) {
+                return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+            });
+
+            // 数字以外を除去
+            value = value.replace(/[^0-9]/g, '');
+
+            // 範囲チェック
+            const num = parseInt(value);
+            if (!isNaN(num)) {
+                if (num < min) value = min.toString();
+                if (num > max) value = max.toString();
+            }
+
+            input.value = value;
+            console.log('入力値変換:', input.id, '→', value);
+        }
+
+        // アラーム入力フィールドにイベントリスナーを追加
+        alarmHourInput.addEventListener('input', function() {
+            convertAndValidateInput(this, 0, 23);
+        });
+
+        alarmMinuteInput.addEventListener('input', function() {
+            convertAndValidateInput(this, 0, 59);
+        });
+
+        snoozeDurationInput.addEventListener('input', function() {
+            convertAndValidateInput(this, 1, 60);
+        });
+
+        // 入力フィールドをクリックしたときに既存の値をクリア
+        alarmHourInput.addEventListener('focus', function() {
+            this.select(); // 全選択してから次の入力で上書き
+            console.log('時間入力フィールドをクリア');
+        });
+
+        alarmMinuteInput.addEventListener('focus', function() {
+            this.select(); // 全選択してから次の入力で上書き
+            console.log('分入力フィールドをクリア');
+        });
+
+        // Enterキーで次の入力フィールドに移動
+        alarmHourInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); // デフォルトのEnter動作を防ぐ
+                alarmMinuteInput.focus(); // 分入力フィールドにフォーカス移動
+                alarmMinuteInput.select(); // 既存の値を選択
+                console.log('Enterキーで分入力フィールドに移動');
+            }
+        });
+
+        // 分入力フィールドでEnterキーを押したらアラーム追加
+        alarmMinuteInput.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addAlarm(); // アラーム追加実行
+                console.log('Enterキーでアラーム追加実行');
+            }
+        });
+
+        console.log('全角数字変換機能を設定しました');
+
+        // 世界時計イベントリスナー
+        citySearch.addEventListener('input', function() {
+            searchCities(this.value);
+        });
+
+        citySearch.addEventListener('focus', function() {
+            if (this.value.trim()) {
+                searchCities(this.value);
+            }
+        });
+
+        // クリックで検索結果を閉じる
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.search-container')) {
+                searchResults.style.display = 'none';
+            }
+        });
+
+        addCityBtn.addEventListener('click', addCity);
+
+        // ドロップダウン選択時に検索をクリア
+        cityDropdown.addEventListener('change', function() {
+            if (this.value) {
+                citySearch.value = '';
+                selectedCity = null;
+                searchResults.style.display = 'none';
+            }
+        });
+
+        // 検索入力時にドロップダウンをクリア
+        citySearch.addEventListener('input', function() {
+            if (this.value.trim()) {
+                cityDropdown.value = '';
+            }
+            searchCities(this.value);
+        });
+
+        // Enterキーで都市追加
+        citySearch.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (selectedCity) {
+                    addCity();
+                } else {
+                    // 検索結果の最初の項目を選択
+                    const firstResult = searchResults.querySelector('.search-result-item');
+                    if (firstResult) {
+                        firstResult.click();
+                        setTimeout(() => addCity(), 100);
+                    }
+                }
+            }
+        });
+
+        // 初期化
+        console.log('アプリケーション初期化開始');
+        loadAlarms();
+        loadWorldClocks();
+        startAlarmCheck();
+        console.log('初期化完了、アラーム数:', alarms.length, '世界時計数:', worldClocks.length);
+
+        // 現在時刻表示を開始する（アラームタブがアクティブな場合）
+        if (document.getElementById('alarm-tab').classList.contains('active')) {
+            currentTimeInterval = setInterval(updateCurrentTimeDisplay, 1000);
+            updateCurrentTimeDisplay();
+        }
+
+        // オーディオコンテキストの初期化（ユーザー操作後）
+        document.addEventListener('click', function initAudio() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            } catch (e) {
+                console.log('オーディオコンテキストの初期化に失敗しました');
+            }
+            document.removeEventListener('click', initAudio);
+        }, { once: true });
+    </script>
+</body>
+</html>
